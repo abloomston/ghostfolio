@@ -103,17 +103,19 @@ export class HealthController {
       );
     }
 
-    const hasResponse =
-      await this.healthService.hasResponseFromDataProvider(dataSource);
+    const { error, isHealthy } = await this.healthService.getDataProviderHealth(
+      { dataSource }
+    );
 
-    if (hasResponse) {
+    if (isHealthy) {
       return response
         .status(HttpStatus.OK)
         .json({ status: getReasonPhrase(StatusCodes.OK) });
-    } else {
-      return response
-        .status(HttpStatus.SERVICE_UNAVAILABLE)
-        .json({ status: getReasonPhrase(StatusCodes.SERVICE_UNAVAILABLE) });
     }
+
+    return response.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+      ...(error ? { error } : undefined),
+      status: getReasonPhrase(StatusCodes.SERVICE_UNAVAILABLE)
+    });
   }
 }

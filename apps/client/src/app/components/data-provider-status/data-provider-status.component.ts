@@ -1,6 +1,7 @@
 import { DataService } from '@ghostfolio/ui/services';
 
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +10,7 @@ import {
   OnInit
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import type { DataSource } from '@prisma/client';
 import { NgxSkeletonLoaderModule } from 'ngx-skeleton-loader';
 import { catchError, map, type Observable, of } from 'rxjs';
@@ -17,7 +19,7 @@ import { DataProviderStatus } from './interfaces/interfaces';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, NgxSkeletonLoaderModule],
+  imports: [CommonModule, MatTooltipModule, NgxSkeletonLoaderModule],
   selector: 'gf-data-provider-status',
   templateUrl: './data-provider-status.component.html'
 })
@@ -38,8 +40,11 @@ export class GfDataProviderStatusComponent implements OnInit {
         map(() => {
           return { isHealthy: true };
         }),
-        catchError(() => {
-          return of({ isHealthy: false });
+        catchError(({ error }: HttpErrorResponse) => {
+          return of({
+            isHealthy: false,
+            message: error?.error?.message
+          });
         }),
         takeUntilDestroyed(this.destroyRef)
       );

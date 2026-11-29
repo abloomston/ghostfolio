@@ -13,6 +13,7 @@ import type { BenchmarkAllocation } from './benchmark-allocation.interface';
 import type { BenchmarkProperty } from './benchmark-property.interface';
 import type { Benchmark } from './benchmark.interface';
 import type { Coupon } from './coupon.interface';
+import type { DataProviderError } from './data-provider-error.interface';
 import type { DataProviderInfo } from './data-provider-info.interface';
 import type { EnhancedAssetProfile } from './enhanced-asset-profile.interface';
 import type { FilterGroup } from './filter-group.interface';
@@ -143,6 +144,7 @@ export {
   Coupon,
   CreateStripeCheckoutSessionResponse,
   DataEnhancerHealthResponse,
+  DataProviderError,
   DataProviderGhostfolioAssetProfileResponse,
   DataProviderGhostfolioStatusResponse,
   DataProviderHealthResponse,

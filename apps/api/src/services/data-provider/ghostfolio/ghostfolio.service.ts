@@ -1,5 +1,6 @@
 import { environment } from '@ghostfolio/api/environments/environment';
 import { ConfigurationService } from '@ghostfolio/api/services/configuration/configuration.service';
+import { DataProviderErrorService } from '@ghostfolio/api/services/data-provider/data-provider-error.service';
 import {
   DataProviderInterface,
   GetAssetProfileParams,
@@ -38,12 +39,15 @@ import { StatusCodes } from 'http-status-codes';
 export class GhostfolioService implements DataProviderInterface {
   private readonly logger = new Logger(GhostfolioService.name);
 
-  private readonly URL = environment.production
-    ? 'https://ghostfol.io/api'
-    : `${this.configurationService.get('ROOT_URL')}/api`;
+  private get URL() {
+    return environment.production
+      ? 'https://ghostfol.io/api'
+      : `${this.configurationService.get('ROOT_URL')}/api`;
+  }
 
   public constructor(
     private readonly configurationService: ConfigurationService,
+    private readonly dataProviderErrorService: DataProviderErrorService,
     private readonly fetchService: FetchService,
     private readonly propertyService: PropertyService
   ) {}
@@ -76,6 +80,8 @@ export class GhostfolioService implements DataProviderInterface {
 
       assetProfile =
         (await response.json()) as DataProviderGhostfolioAssetProfileResponse;
+
+      await this.clearError();
     } catch (error) {
       let message = error;
 
@@ -94,7 +100,7 @@ export class GhostfolioService implements DataProviderInterface {
           'RequestError: The API key is invalid. Please update it in the Settings section of the Admin Control panel.';
       }
 
-      this.logger.error(message);
+      await this.logError({ error, message });
     }
 
     return assetProfile;
@@ -145,6 +151,8 @@ export class GhostfolioService implements DataProviderInterface {
       }
 
       dividends = ((await response.json()) as DividendsResponse).dividends;
+
+      await this.clearError();
     } catch (error) {
       let message = error;
 
@@ -198,6 +206,8 @@ export class GhostfolioService implements DataProviderInterface {
 
       const { historicalData } = (await response.json()) as HistoricalResponse;
 
+      await this.clearError();
+
       return historicalData;
     } catch (error) {
       if (error?.status === StatusCodes.TOO_MANY_REQUESTS) {
@@ -214,7 +224,7 @@ export class GhostfolioService implements DataProviderInterface {
           'RequestError: The API key is invalid. Please update it in the Settings section of the Admin Control panel.';
       }
 
-      this.logger.error(error.message);
+      await this.logError({ error, message: error.message });
 
       throw new Error(
         `Could not get historical market data for ${symbol} (${this.getName()}) from ${format(
@@ -258,6 +268,8 @@ export class GhostfolioService implements DataProviderInterface {
 
       marketDataOfMarkets =
         (await response.json()) as MarketDataOfMarketsResponse;
+
+      await this.clearError();
     } catch (error) {
       let message = error;
 
@@ -276,7 +288,7 @@ export class GhostfolioService implements DataProviderInterface {
           'RequestError: The API key is invalid. Please update it in the Settings section of the Admin Control panel.';
       }
 
-      this.logger.error(message);
+      await this.logError({ error, message });
     }
 
     return marketDataOfMarkets;
@@ -323,6 +335,8 @@ export class GhostfolioService implements DataProviderInterface {
       }
 
       quotes = ((await response.json()) as QuotesResponse).quotes;
+
+      await this.clearError();
     } catch (error) {
       let message = error;
 
@@ -343,7 +357,7 @@ export class GhostfolioService implements DataProviderInterface {
           'RequestError: The API key is invalid. Please update it in the Settings section of the Admin Control panel.';
       }
 
-      this.logger.error(message);
+      await this.logError({ error, message });
     }
 
     return quotes;
@@ -380,6 +394,8 @@ export class GhostfolioService implements DataProviderInterface {
       }
 
       searchResult = (await response.json()) as LookupResponse;
+
+      await this.clearError();
     } catch (error) {
       let message = error;
 
@@ -398,10 +414,29 @@ export class GhostfolioService implements DataProviderInterface {
           'RequestError: The API key is invalid. Please update it in the Settings section of the Admin Control panel.';
       }
 
-      this.logger.error(message);
+      await this.logError({ error, message });
     }
 
     return searchResult;
+  }
+
+  private async clearError() {
+    await this.dataProviderErrorService.clear({
+      dataSource: this.getName()
+    });
+  }
+
+  private async logError({ error, message }: { error: any; message: any }) {
+    this.logger.error(message);
+
+    if (
+      [StatusCodes.FORBIDDEN, StatusCodes.UNAUTHORIZED].includes(error?.status)
+    ) {
+      await this.dataProviderErrorService.set({
+        dataSource: this.getName(),
+        message: String(message)
+      });
+    }
   }
 
   private async getRequestHeaders() {

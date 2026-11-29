@@ -1,8 +1,10 @@
 import { RedisCacheService } from '@ghostfolio/api/app/redis-cache/redis-cache.service';
 import { DataEnhancerService } from '@ghostfolio/api/services/data-provider/data-enhancer/data-enhancer.service';
+import { DataProviderErrorService } from '@ghostfolio/api/services/data-provider/data-provider-error.service';
 import { DataProviderService } from '@ghostfolio/api/services/data-provider/data-provider.service';
 import { PropertyService } from '@ghostfolio/api/services/property/property.service';
 import { PROPERTY_CURRENCIES } from '@ghostfolio/common/config';
+import { DataProviderError } from '@ghostfolio/common/interfaces';
 
 import { Injectable } from '@nestjs/common';
 import { DataSource } from '@prisma/client';
@@ -11,6 +13,7 @@ import { DataSource } from '@prisma/client';
 export class HealthService {
   public constructor(
     private readonly dataEnhancerService: DataEnhancerService,
+    private readonly dataProviderErrorService: DataProviderErrorService,
     private readonly dataProviderService: DataProviderService,
     private readonly propertyService: PropertyService,
     private readonly redisCacheService: RedisCacheService
@@ -20,8 +23,21 @@ export class HealthService {
     return this.dataEnhancerService.enhance(aName);
   }
 
-  public async hasResponseFromDataProvider(aDataSource: DataSource) {
-    return this.dataProviderService.checkQuote(aDataSource);
+  public async getDataProviderHealth({
+    dataSource
+  }: {
+    dataSource: DataSource;
+  }): Promise<{ error?: DataProviderError; isHealthy: boolean }> {
+    const isHealthy = await this.dataProviderService.checkQuote(dataSource);
+
+    if (isHealthy) {
+      return { isHealthy: true };
+    }
+
+    return {
+      error: await this.dataProviderErrorService.get({ dataSource }),
+      isHealthy: false
+    };
   }
 
   public async isDatabaseHealthy() {

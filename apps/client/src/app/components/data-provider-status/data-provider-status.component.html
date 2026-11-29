@@ -2,7 +2,14 @@
   @if (status.isHealthy) {
     <span class="text-success" i18n>Available</span>
   } @else {
-    <span class="text-danger" i18n>Unavailable</span>
+    <span
+      class="text-danger"
+      i18n
+      matTooltipPosition="below"
+      [matTooltip]="status.message"
+      [matTooltipDisabled]="!status.message"
+      >Unavailable</span
+    >
   }
 } @else {
   <ngx-skeleton-loader

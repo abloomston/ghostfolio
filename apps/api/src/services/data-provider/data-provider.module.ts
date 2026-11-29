@@ -20,6 +20,7 @@ import { Module } from '@nestjs/common';
 
 import { DataEnhancerModule } from './data-enhancer/data-enhancer.module';
 import { YahooFinanceDataEnhancerService } from './data-enhancer/yahoo-finance/yahoo-finance.service';
+import { DataProviderErrorService } from './data-provider-error.service';
 import { DataProviderService } from './data-provider.service';
 
 @Module({
@@ -37,6 +38,7 @@ import { DataProviderService } from './data-provider.service';
   providers: [
     AlphaVantageService,
     CoinGeckoService,
+    DataProviderErrorService,
     DataProviderService,
     EodHistoricalDataService,
     FinancialModelingPrepService,
@@ -82,6 +84,11 @@ import { DataProviderService } from './data-provider.service';
     },
     YahooFinanceDataEnhancerService
   ],
-  exports: [DataProviderService, ManualService, YahooFinanceService]
+  exports: [
+    DataProviderErrorService,
+    DataProviderService,
+    ManualService,
+    YahooFinanceService
+  ]
 })
 export class DataProviderModule {}
